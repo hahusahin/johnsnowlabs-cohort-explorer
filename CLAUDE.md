@@ -26,7 +26,7 @@ Patient Cohort Explorer: a Python API plus a React screen that loads fake patien
 
 ## Stack
 
-Python 3.11+, FastAPI, React with TypeScript, **PostgreSQL** (decided: real date types, strong date arithmetic and `EXPLAIN`, closer to the backend role). Postgres runs in a single Docker container for development; the API and the frontend run locally (fast reload, easy debugging). The query layer (raw SQL vs SQLAlchemy Core) and the project layout are **open**: they are decided after we have looked at the data, and each decision is written down with its reason. Full `docker compose up` for the whole app is optional and comes last, only if the core is solid.
+Python 3.11+, FastAPI, React with TypeScript, **PostgreSQL** (decided: real date types, strong date arithmetic and `EXPLAIN`, closer to the backend role). Postgres runs in a single Docker container for development; the API and the frontend run locally (fast reload, easy debugging). Query layer (decided): raw SQL with psycopg 3, synchronous, no ORM. The work is query-heavy (CTEs, window functions) and the cohort SQL is generated from JSON rules, which a fixed ORM model does not fit; async would not help because the time is spent inside the database. Layout (decided): `backend/` (`app/`, `tests/`; the import CLI lives in `app/importer/`), `frontend/`, `docker-compose.yml` at the root. Full `docker compose up` for the whole app is optional and comes last, only if the core is solid.
 
 Planned libraries (exact versions are checked at install time):
 
@@ -41,7 +41,7 @@ Planned libraries (exact versions are checked at install time):
 - Abstract only for a real reason (a second implementation, a real swap point). Premature abstraction is as bad as none. Simple beats clever.
 - The cohort engine must stay generic. Nothing about diabetes, metformin or HbA1c may be hard-coded in engine code; it lives only in example cohort definitions and tests.
 - SQL: always parameterised values. Field, operator and table names that come from a cohort definition are mapped through an allowlist, never interpolated.
-- Every data problem we find gets (1) a decision, (2) a test, (3) a README entry. Rejected import rows keep a reason code.
+- Every data problem we find gets (1) a decision, (2) a test, (3) a README entry. Rejected import rows keep a reason code. When the wrong field cannot be known, reject the row; never silently repair it. Derived values (first diagnosis, most recent lab) are computed from accepted rows only.
 - Import must be idempotent: running it twice gives the same database.
 - Tests are written with the code they cover, in the same commit. Edge cases from the data come before happy paths.
 - Versions and APIs of libraries are checked in the installed package or live docs, not from memory.
