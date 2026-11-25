@@ -22,6 +22,7 @@ class Reason(StrEnum):
     BEFORE_BIRTH = "BEFORE_BIRTH"
     END_BEFORE_START = "END_BEFORE_START"
     FUTURE_DATE = "FUTURE_DATE"
+    DUPLICATE = "DUPLICATE"
 
 
 class Reject(Exception):
