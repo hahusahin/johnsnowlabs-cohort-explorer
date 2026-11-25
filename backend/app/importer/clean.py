@@ -14,6 +14,8 @@ class Reason(StrEnum):
     """Every reject reason code in one place; a typo becomes an AttributeError, not a new code."""
 
     BAD_DATE = "BAD_DATE"
+    MISSING_VALUE = "MISSING_VALUE"
+    INVALID_VALUE = "INVALID_VALUE"
     NO_RESULT = "NO_RESULT"
     INCONSISTENT_UNIT = "INCONSISTENT_UNIT"
     DEATH_BEFORE_BIRTH = "DEATH_BEFORE_BIRTH"
