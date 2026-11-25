@@ -1,0 +1,89 @@
+"""Row-level cleaning rules. Pure functions: no database, no files.
+
+A function either returns a cleaned value or raises Reject with a reason code.
+Nothing is guessed: when the right value cannot be known, the row is rejected.
+"""
+
+import re
+from datetime import date, datetime
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
+from enum import StrEnum
+
+
+class Reason(StrEnum):
+    """Every reject reason code in one place; a typo becomes an AttributeError, not a new code."""
+
+    BAD_DATE = "BAD_DATE"
+    NO_RESULT = "NO_RESULT"
+    INCONSISTENT_UNIT = "INCONSISTENT_UNIT"
+    DEATH_BEFORE_BIRTH = "DEATH_BEFORE_BIRTH"
+    PARENT_REJECTED = "PARENT_REJECTED"
+    AFTER_DEATH = "AFTER_DEATH"
+    BEFORE_BIRTH = "BEFORE_BIRTH"
+    END_BEFORE_START = "END_BEFORE_START"
+    FUTURE_DATE = "FUTURE_DATE"
+
+
+class Reject(Exception):
+    def __init__(self, reason: Reason):
+        super().__init__(reason)
+        self.reason = reason
+
+
+def parse_date(raw: str) -> date | None:
+    """Parse YYYY-MM-DD or MM/DD/YYYY. Empty text means no date."""
+    text = raw.strip()
+    if not text:
+        return None
+    fmt = "%m/%d/%Y" if "/" in text else "%Y-%m-%d"
+    try:
+        return datetime.strptime(text, fmt).date()
+    except ValueError:
+        raise Reject(Reason.BAD_DATE) from None
+
+
+def normalize_icd10(raw: str) -> str:
+    """E119, e11.9 and E11.9 are the same code: upper case, dot after the 3rd character."""
+    code = raw.strip().upper()
+    if "." not in code and len(code) > 3:
+        code = f"{code[:3]}.{code[3:]}"
+    return code
+
+
+HBA1C_NAMES = {"hba1c", "hemoglobin a1c", "glycated haemoglobin"}
+
+
+def normalize_test_name(raw: str) -> str:
+    name = raw.strip().lower()
+    return "hba1c" if name in HBA1C_NAMES else name
+
+
+_NUMBER = re.compile(r"\d+(\.\d+)?")
+
+
+def parse_lab_value(
+    test_name: str, raw_value: str, raw_unit: str
+) -> tuple[Decimal, str | None, str]:
+    """Return (value, qualifier, unit). HbA1c in mmol/mol is converted to %."""
+    text = raw_value.strip()
+    qualifier = None
+    if text.startswith("<"):
+        qualifier, text = "<", text[1:]
+    if not _NUMBER.fullmatch(text):
+        raise Reject(Reason.NO_RESULT)
+    try:
+        value = Decimal(text)
+    except InvalidOperation:
+        raise Reject(Reason.NO_RESULT) from None
+
+    unit = raw_unit.strip()
+    if test_name == "hba1c" and unit == "mmol/mol":
+        if qualifier:
+            # the lowest real mmol/mol value is about 31, so "<5.0" cannot be in this unit
+            raise Reject(Reason.INCONSISTENT_UNIT)
+        # IFCC to NGSP; rounded to the 1 decimal that % results are reported with
+        value = (value * Decimal("0.0915") + Decimal("2.15")).quantize(
+            Decimal("0.1"), rounding=ROUND_HALF_UP
+        )
+        unit = "%"
+    return value, qualifier, unit
