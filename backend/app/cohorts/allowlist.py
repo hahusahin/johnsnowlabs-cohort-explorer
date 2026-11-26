@@ -34,3 +34,14 @@ INDEX_SOURCES: dict[str, IndexSource] = {
         date=sql.Identifier("start_date"),
     ),
 }
+
+# Sortable columns of the patient list: public name -> output column of the list query.
+PATIENT_SORT_COLUMNS: dict[str, sql.Identifier] = {
+    "patient_id": sql.Identifier("patient_id"),
+    "sex": sql.Identifier("sex"),
+    "birth_date": sql.Identifier("birth_date"),
+    "index_date": sql.Identifier("index_date"),
+    "age_at_index": sql.Identifier("age_at_index"),
+}
+
+SORT_DIRECTIONS: dict[str, sql.SQL] = {"asc": sql.SQL("ASC"), "desc": sql.SQL("DESC")}
