@@ -39,3 +39,16 @@ def db(conn):
         " ('Lisinopril 10 mg', 'lisinopril'), ('Atorvastatin 20 mg', 'atorvastatin')"
     )
     return conn
+
+
+@pytest.fixture
+def client(db):
+    """API client whose requests use the rolled-back test connection."""
+    from fastapi.testclient import TestClient
+
+    from app.api.deps import get_conn
+    from app.main import create_app
+
+    app = create_app()
+    app.dependency_overrides[get_conn] = lambda: db
+    return TestClient(app)
