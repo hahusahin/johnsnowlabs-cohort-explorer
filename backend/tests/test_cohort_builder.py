@@ -2,65 +2,12 @@ from datetime import date, timedelta
 from typing import get_args
 
 import pytest
+from cohort_helpers import INDEX, add_patient, members
 from psycopg import sql
 from sample_cohorts import diabetes
 
 from app.cohorts.builder import CRITERION_COMPILERS, compile_cohort
 from app.cohorts.definition import CohortDefinition, Criterion
-from app.schema import apply_schema
-
-INDEX = date(2020, 1, 1)
-
-
-@pytest.fixture
-def db(conn):
-    apply_schema(conn)
-    conn.execute("TRUNCATE lab_results, medications, drug_ingredients, conditions, patients")
-    conn.execute(
-        "INSERT INTO drug_ingredients VALUES ('Metformin 500 mg', 'metformin'),"
-        " ('Glucophage', 'metformin'), ('Janumet 50/1000', 'sitagliptin'),"
-        " ('Janumet 50/1000', 'metformin'), ('Januvia 100 mg', 'sitagliptin'),"
-        " ('Lisinopril 10 mg', 'lisinopril')"
-    )
-    return conn
-
-
-def add_patient(
-    db,
-    pid,
-    birth=date(1970, 1, 1),
-    conditions=(("E11.9", "ICD10", INDEX),),
-    meds=(("Metformin 500 mg", INDEX + timedelta(days=30)),),
-    labs=(("8.0", date(2021, 1, 1), None),),
-):
-    """Defaults describe a patient who is in the diabetes cohort; tests change one thing."""
-    db.execute(
-        "INSERT INTO patients (patient_id, birth_date, sex) VALUES (%s, %s, 'F')", (pid, birth)
-    )
-    for code, system, start in conditions:
-        db.execute(
-            "INSERT INTO conditions (patient_id, code, code_raw, code_system, start_date)"
-            " VALUES (%s, %s, %s, %s, %s)",
-            (pid, code, code, system, start),
-        )
-    for name, start in meds:
-        db.execute(
-            "INSERT INTO medications (patient_id, drug_name, start_date) VALUES (%s, %s, %s)",
-            (pid, name, start),
-        )
-    for value, day, qualifier in labs:
-        db.execute(
-            "INSERT INTO lab_results (patient_id, test_name, test_name_raw, value, qualifier,"
-            " unit, value_raw, unit_raw, result_date)"
-            " VALUES (%s, 'hba1c', 'HbA1c', %s, %s, '%%', %s, '%%', %s)",
-            (pid, value, qualifier, value, day),
-        )
-
-
-def members(db, definition) -> set[str]:
-    compiled = compile_cohort(CohortDefinition.model_validate(definition))
-    query = compiled.query(sql.SQL("SELECT patient_id FROM members"))
-    return {row[0] for row in db.execute(query, compiled.params)}
 
 
 def test_patient_meeting_every_rule_is_in_the_cohort(db):

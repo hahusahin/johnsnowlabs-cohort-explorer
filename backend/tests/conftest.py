@@ -3,6 +3,7 @@ from psycopg import sql
 
 from app.config import settings
 from app.db import connect
+from app.schema import apply_schema
 
 TEST_DB = f"{settings.postgres_db}_test"
 
@@ -25,3 +26,16 @@ def conn(test_db_name: str):
     with connect(test_db_name) as connection:
         yield connection
         connection.rollback()
+
+
+@pytest.fixture
+def db(conn):
+    apply_schema(conn)
+    conn.execute("TRUNCATE lab_results, medications, drug_ingredients, conditions, patients")
+    conn.execute(
+        "INSERT INTO drug_ingredients VALUES ('Metformin 500 mg', 'metformin'),"
+        " ('Glucophage', 'metformin'), ('Janumet 50/1000', 'sitagliptin'),"
+        " ('Janumet 50/1000', 'metformin'), ('Januvia 100 mg', 'sitagliptin'),"
+        " ('Lisinopril 10 mg', 'lisinopril'), ('Atorvastatin 20 mg', 'atorvastatin')"
+    )
+    return conn
