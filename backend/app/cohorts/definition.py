@@ -35,6 +35,8 @@ class CodeMatch(_Strict):
     def _normalize(self) -> Self:
         if self.system == "ICD10":
             self.code = normalize_icd10(self.code)
+        elif self.include_subcodes:
+            raise ValueError("include_subcodes is only defined for ICD10 codes")
         return self
 
 

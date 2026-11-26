@@ -1,33 +1,8 @@
 import pytest
 from pydantic import ValidationError
+from sample_cohorts import diabetes
 
 from app.cohorts.definition import CohortDefinition
-
-
-def diabetes(**changes):
-    definition = {
-        "name": "T2D + metformin + HbA1c > 7",
-        "index_event": {
-            "source": "conditions",
-            "codes": [
-                {"system": "ICD10", "code": "E11", "include_subcodes": True},
-                {"system": "SNOMED", "code": "44054006"},
-            ],
-            "pick": "first",
-        },
-        "criteria": [
-            {"type": "age_at_index", "min": 40, "max": 65},
-            {
-                "type": "drug_start_after_index",
-                "ingredient": "metformin",
-                "min_days": 0,
-                "max_days": 90,
-            },
-            {"type": "latest_lab", "test": "hba1c", "operator": ">", "value": 7.0},
-        ],
-    }
-    definition.update(changes)
-    return definition
 
 
 def errors_of(definition) -> list[dict]:
@@ -151,3 +126,9 @@ def test_codes_and_names_are_normalized_like_the_import():
 def test_snomed_code_is_not_reformatted():
     cohort = CohortDefinition.model_validate(diabetes())
     assert cohort.index_event.codes[1].code == "44054006"
+
+
+def test_include_subcodes_is_rejected_for_snomed():
+    definition = diabetes()
+    definition["index_event"]["codes"][1]["include_subcodes"] = True
+    assert ("index_event", "codes", 1) in locations_of(definition)
