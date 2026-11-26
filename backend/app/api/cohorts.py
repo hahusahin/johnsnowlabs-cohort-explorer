@@ -10,6 +10,7 @@ from app.api.deps import get_conn
 from app.cohorts.builder import CompiledCohort, compile_cohort
 from app.cohorts.definition import CohortDefinition
 from app.cohorts.listing import list_patients
+from app.cohorts.summary import summarize
 
 router = APIRouter(prefix="/cohorts", tags=["cohorts"])
 
@@ -70,3 +71,17 @@ def cohort_patients(
         conn, cohort, page=page, page_size=page_size, sort=sort, order=order, search=q
     )
     return PatientList(total=result.total, page=page, page_size=page_size, items=result.items)
+
+
+class CohortSummaryResponse(BaseModel):
+    total: int
+    by_sex: dict[str, int]
+    by_age_band: dict[str, int]
+
+
+@router.get("/{cohort_id}/summary", response_model=CohortSummaryResponse)
+def cohort_summary(cohort: Annotated[CompiledCohort, Depends(load_cohort)], conn: Conn):
+    result = summarize(conn, cohort)
+    return CohortSummaryResponse(
+        total=result.total, by_sex=result.by_sex, by_age_band=result.by_age_band
+    )
