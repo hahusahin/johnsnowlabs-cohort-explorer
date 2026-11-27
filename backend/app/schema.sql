@@ -51,6 +51,18 @@ CREATE TABLE IF NOT EXISTS lab_results (
     result_date   date NOT NULL
 );
 
+-- The "latest lab" lookup of the cohort engine runs once per candidate patient. Without this index
+-- each lookup scans the whole table (the diabetes summary did not finish in 5 minutes); with it, it
+-- is one index-only probe (about 0.15 s). Column order and sort direction match that query.
+CREATE INDEX IF NOT EXISTS lab_results_latest_idx
+    ON lab_results (patient_id, test_name, result_date DESC, value DESC);
+
+-- Patient history (GET /patients/{id}) reads one patient's rows in date order. Measured on the full
+-- data: 12.6 ms -> 0.4 ms (conditions) and 9.3 ms -> 0.15 ms (medications). The lab history is
+-- already served by lab_results_latest_idx (patient_id is its first column).
+CREATE INDEX IF NOT EXISTS conditions_patient_idx ON conditions (patient_id, start_date);
+CREATE INDEX IF NOT EXISTS medications_patient_idx ON medications (patient_id, start_date);
+
 CREATE TABLE IF NOT EXISTS import_rejects (
     id           bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     source_file  text NOT NULL,              -- patients.csv, conditions.csv, ...

@@ -114,4 +114,8 @@ def load_all(conn: psycopg.Connection, data_dir: Path, as_of: date) -> ImportRep
         ["source_file", "source_row", "reason_code", "raw"],
         ((r.source_file, r.source_row, r.reason.value, json.dumps(r.raw)) for r in all_rejects),
     )
+    # Fresh statistics for the planner; autovacuum would only get to it up to a minute later.
+    conn.execute(
+        sql.SQL("ANALYZE {}").format(sql.SQL(", ").join(map(sql.Identifier, CLEAN_TABLES)))
+    )
     return report
