@@ -54,12 +54,18 @@ def normalize_icd10(raw: str) -> str:
     return code
 
 
-HBA1C_NAMES = {"hba1c", "hemoglobin a1c", "glycated haemoglobin"}
+# Every spelling seen in the sources -> the standard name. A test missing here keeps its own
+# (trimmed, lower case) name, so adding a synonym is a data change, not a code change.
+TEST_NAME_SYNONYMS = {
+    "hba1c": "hba1c",
+    "hemoglobin a1c": "hba1c",
+    "glycated haemoglobin": "hba1c",
+}
 
 
 def normalize_test_name(raw: str) -> str:
     name = raw.strip().lower()
-    return "hba1c" if name in HBA1C_NAMES else name
+    return TEST_NAME_SYNONYMS.get(name, name)
 
 
 HBA1C_UNITS = {"%", "mmol/mol"}
