@@ -32,12 +32,27 @@ export default function NewCohortPage() {
   })
 
   const recent = loadRecent()
+  const watchedCodes = useWatch({ control, name: 'codes' })
   const ageOn = useWatch({ control, name: 'age.enabled' })
   const drugOn = useWatch({ control, name: 'drug.enabled' })
   const labOn = useWatch({ control, name: 'lab.enabled' })
 
   return (
     <div className="stack">
+      {recent.length > 0 && (
+        <section className="card stack">
+          <h2>Cohorts you saved here</h2>
+          <ul>
+            {recent.map((cohort) => (
+              <li key={cohort.id}>
+                <Link to={`/cohorts/${cohort.id}`}>{cohort.name}</Link>{' '}
+                <span className="muted">#{cohort.id}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <h1>Build a cohort</h1>
       <p className="muted">
         A patient is in the cohort when they have the diagnosis below and meet every criterion
@@ -65,10 +80,12 @@ export default function NewCohortPage() {
                 aria-label="Code"
                 placeholder="E11 or 44054006"
               />
-              <label className="check">
-                <input type="checkbox" {...register(`codes.${index}.include_subcodes`)} />
-                include sub-codes (E11.9 …)
-              </label>
+              {watchedCodes[index]?.system === 'ICD10' && (
+                <label className="check">
+                  <input type="checkbox" {...register(`codes.${index}.include_subcodes`)} />
+                  include sub-codes (E11.9 …)
+                </label>
+              )}
               <button
                 type="button"
                 className="link-button"
@@ -77,12 +94,7 @@ export default function NewCohortPage() {
               >
                 Remove
               </button>
-              <FieldError
-                message={
-                  errors.codes?.[index]?.code?.message ??
-                  errors.codes?.[index]?.include_subcodes?.message
-                }
-              />
+              <FieldError message={errors.codes?.[index]?.code?.message} />
             </div>
           ))}
           <FieldError message={errors.codes?.root?.message ?? errors.codes?.message} />
@@ -189,20 +201,6 @@ export default function NewCohortPage() {
           </button>
         </div>
       </form>
-
-      {recent.length > 0 && (
-        <section className="stack">
-          <h2>Cohorts you saved here</h2>
-          <ul>
-            {recent.map((cohort) => (
-              <li key={cohort.id}>
-                <Link to={`/cohorts/${cohort.id}`}>{cohort.name}</Link>{' '}
-                <span className="muted">#{cohort.id}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
     </div>
   )
 }

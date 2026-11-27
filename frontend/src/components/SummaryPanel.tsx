@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { getSummary } from '../api'
+import { summaryQueryOptions } from '../queries'
 import { ErrorMessage, Loading } from './Status'
 
 function Bars({ title, counts, total }: { title: string; counts: Record<string, number>; total: number }) {
@@ -24,7 +24,7 @@ function Bars({ title, counts, total }: { title: string; counts: Record<string, 
 }
 
 export default function SummaryPanel({ cohortId }: { cohortId: string }) {
-  const summary = useQuery({ queryKey: ['cohort', cohortId, 'summary'], queryFn: () => getSummary(cohortId) })
+  const summary = useQuery(summaryQueryOptions(cohortId))
 
   if (summary.isPending) return <Loading what="summary" />
   if (summary.isError) return <ErrorMessage error={summary.error} />

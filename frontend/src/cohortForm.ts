@@ -6,16 +6,13 @@ import type { CohortDefinition, Criterion } from './api'
 // The rules mirror the backend models (backend/app/cohorts/definition.py); the server stays the
 // final judge and its errors are shown too.
 
-const codeSchema = z
-  .object({
-    system: z.enum(['ICD10', 'SNOMED']),
-    code: z.string().trim().min(1, 'Code is required'),
-    include_subcodes: z.boolean(),
-  })
-  .refine((c) => c.system === 'ICD10' || !c.include_subcodes, {
-    message: 'Sub-codes only apply to ICD-10 codes',
-    path: ['include_subcodes'],
-  })
+// `include_subcodes` only exists for ICD-10; the form hides the box for SNOMED and `toDefinition`
+// never sends it there, so the user cannot build the combination the backend refuses.
+const codeSchema = z.object({
+  system: z.enum(['ICD10', 'SNOMED']),
+  code: z.string().trim().min(1, 'Code is required'),
+  include_subcodes: z.boolean(),
+})
 
 export const formSchema = z
   .object({
@@ -105,7 +102,7 @@ export function toDefinition(form: FormValues): CohortDefinition {
       codes: form.codes.map((c) => ({
         system: c.system,
         code: c.code.trim(),
-        include_subcodes: c.include_subcodes,
+        include_subcodes: c.system === 'ICD10' && c.include_subcodes,
       })),
       pick: 'first',
     },
