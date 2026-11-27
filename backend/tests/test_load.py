@@ -139,3 +139,18 @@ def test_import_replaces_old_rows_and_keeps_saved_cohorts(conn, data_dir):
     load_all(conn, data_dir, AS_OF)
     assert conn.execute("SELECT count(*) FROM patients WHERE patient_id = 'OLD'").fetchone()[0] == 0
     assert conn.execute("SELECT name FROM cohorts").fetchall() == [("keep me",)]
+
+
+def test_a_truncated_or_overlong_line_is_rejected_and_the_rest_still_loads(conn, data_dir):
+    with open(data_dir / "patients.csv", "a", newline="", encoding="utf-8") as handle:
+        handle.write("P4,1980-01-01,F\r\n")  # death_date column missing
+        handle.write("P5,1980-01-01,F,,extra\r\n")  # one field too many
+        handle.write("P6,1981-01-01,M,\r\n")
+    report = load_all(conn, data_dir, AS_OF)
+    assert dict(report.tables["patients"].rejected) == {"DEATH_BEFORE_BIRTH": 1, "MALFORMED_ROW": 2}
+    ids = conn.execute("SELECT patient_id FROM patients ORDER BY 1").fetchall()
+    assert ids == [("P1",), ("P3",), ("P6",)]
+    rows = conn.execute(
+        "SELECT source_row FROM import_rejects WHERE reason_code = 'MALFORMED_ROW' ORDER BY 1"
+    ).fetchall()
+    assert rows == [(5,), (6,)]

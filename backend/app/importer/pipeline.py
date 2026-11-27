@@ -84,6 +84,9 @@ def _clean_table(
     valid: list[tuple[int, dict[str, str], T]] = []
     for source_row, raw in rows:
         try:
+            if None in raw or None in raw.values():
+                # DictReader fills a short row with None and files extra fields under a None key
+                raise Reject(Reason.MALFORMED_ROW)
             valid.append((source_row, raw, clean_one(raw)))
         except Reject as reject:
             rejected.append(RejectedRow(source_file, source_row, reject.reason, raw))
