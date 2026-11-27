@@ -32,7 +32,7 @@ class MedicationOut(BaseModel):
 class LabOut(BaseModel):
     test_name: str
     value: Decimal
-    qualifier: Literal["<", ">"] | None
+    qualifier: Literal["<"] | None
     unit: str
     value_raw: str
     unit_raw: str

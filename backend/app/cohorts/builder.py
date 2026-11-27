@@ -91,17 +91,30 @@ def _drug_start_after_index(c: DrugStartAfterIndex, params: _Params) -> sql.Comp
 
 
 def _latest_lab(c: LatestLab, params: _Params) -> sql.Composable:
-    """Latest result date wins; several results on that day: the highest value. No result: NULL."""
+    """Latest result date wins; several results on that day: the highest value. No result: NULL.
+
+    A qualified result ("<5.0", stored as 5.0 with qualifier "<") only says the true value is
+    below the bound. It can satisfy `<` and `<=` when the bound itself does; for every other
+    comparison the truth is unknown, so it is NULL (not a member).
+    """
+    bounded = (
+        sql.SQL("l.value <= {}").format(params.add(Decimal(str(c.value))))
+        if c.operator in ("<", "<=")
+        else sql.SQL("NULL")
+    )
     return sql.SQL(
         "(\n"
-        "    SELECT l.value FROM lab_results l\n"
+        "    SELECT CASE WHEN l.qualifier IS NULL\n"
+        "                THEN l.value {operator} {value} ELSE {bounded} END\n"
+        "    FROM lab_results l\n"
         "    WHERE l.patient_id = i.patient_id AND l.test_name = {test}\n"
         "    ORDER BY l.result_date DESC, l.value DESC LIMIT 1\n"
-        ") {operator} {value}"
+        ")"
     ).format(
         test=params.add(c.test),
         operator=OPERATORS[c.operator],
         value=params.add(Decimal(str(c.value))),
+        bounded=bounded,
     )
 
 

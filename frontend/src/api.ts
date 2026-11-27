@@ -82,7 +82,7 @@ export type Medication = {
 export type Lab = {
   test_name: string
   value: string
-  qualifier: '<' | '>' | null
+  qualifier: '<' | null
   unit: string
   value_raw: string
   unit_raw: string

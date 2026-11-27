@@ -44,7 +44,7 @@ CREATE TABLE IF NOT EXISTS lab_results (
     test_name     text NOT NULL,             -- standard name (hba1c), resolved at import
     test_name_raw text NOT NULL,             -- as typed in the source ('HBA1C ')
     value         numeric NOT NULL,          -- in the standard unit; for qualifier '<' it is the bound
-    qualifier     text CHECK (qualifier IN ('<', '>')),
+    qualifier     text CHECK (qualifier = '<'),
     unit          text NOT NULL,             -- standard unit after conversion
     value_raw     text NOT NULL,
     unit_raw      text NOT NULL,

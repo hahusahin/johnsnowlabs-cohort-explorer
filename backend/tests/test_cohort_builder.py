@@ -99,6 +99,26 @@ def test_most_recent_hba1c_decides(db, labs, in_cohort):
     assert (members(db, diabetes()) == {"P1"}) is in_cohort
 
 
+@pytest.mark.parametrize(
+    "operator, value, stored, in_cohort",
+    [
+        (">", 7.0, "7.5", False),  # '<7.5': the true value may be 6.0, so unknown, not a member
+        (">=", 7.0, "7.5", False),
+        (">", 7.0, "5.0", False),
+        ("<", 7.0, "5.0", True),  # '<5.0' is below 7.0 for sure
+        ("<", 7.0, "7.0", True),  # '<7.0' is below 7.0 for sure
+        ("<=", 7.0, "7.0", True),
+        ("<", 7.0, "7.5", False),  # '<7.5' may be 7.2: unknown
+        ("=", 5.0, "5.0", False),  # a bound is never an exact value
+    ],
+)
+def test_qualified_result_is_only_a_bound(db, operator, value, stored, in_cohort):
+    add_patient(db, "P1", labs=((stored, date(2021, 1, 1), "<"),))
+    lab = {"type": "latest_lab", "test": "hba1c", "operator": operator, "value": value}
+    definition = diabetes(criteria=[lab])
+    assert (members(db, definition) == {"P1"}) is in_cohort
+
+
 def test_index_date_is_the_first_diagnosis_not_any_diagnosis(db):
     conditions = (("E11.9", "ICD10", INDEX), ("E11.9", "ICD10", date(2022, 1, 1)))
     meds = (("Metformin 500 mg", date(2022, 1, 10)),)
