@@ -61,6 +61,9 @@ def normalize_test_name(raw: str) -> str:
     return "hba1c" if name in HBA1C_NAMES else name
 
 
+HBA1C_UNITS = {"%", "mmol/mol"}
+HBA1C_PERCENT_RANGE = (Decimal("3.0"), Decimal("20.0"))
+
 _NUMBER = re.compile(r"\d+(\.\d+)?")
 
 
@@ -80,6 +83,8 @@ def parse_lab_value(
         raise Reject(Reason.NO_RESULT) from None
 
     unit = raw_unit.strip()
+    if test_name == "hba1c" and unit not in HBA1C_UNITS:
+        raise Reject(Reason.INCONSISTENT_UNIT)
     if test_name == "hba1c" and unit == "mmol/mol":
         if qualifier:
             # the lowest real mmol/mol value is about 31, so "<5.0" cannot be in this unit
@@ -89,4 +94,7 @@ def parse_lab_value(
             Decimal("0.1"), rounding=ROUND_HALF_UP
         )
         unit = "%"
+    if test_name == "hba1c" and not HBA1C_PERCENT_RANGE[0] <= value <= HBA1C_PERCENT_RANGE[1]:
+        # e.g. 53 labelled "%": a mmol/mol value with the wrong unit, which cannot be known
+        raise Reject(Reason.INCONSISTENT_UNIT)
     return value, qualifier, unit

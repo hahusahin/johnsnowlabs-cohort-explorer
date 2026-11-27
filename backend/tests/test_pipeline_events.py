@@ -1,6 +1,8 @@
 from datetime import date
 from decimal import Decimal
 
+import pytest
+
 from app.importer.clean import Reason
 from app.importer.pipeline import (
     Patient,
@@ -178,6 +180,27 @@ class TestLabResults:
             (3, Reason.NO_RESULT),
             (4, Reason.INCONSISTENT_UNIT),
         ]
+
+    @pytest.mark.parametrize(
+        "value, unit",
+        [
+            ("7.3", ""),  # no unit
+            ("7.3", "mg/dL"),  # a unit HbA1c is never reported in
+            ("53", "%"),  # a mmol/mol value labelled "%"
+            ("2.0", "%"),  # below any real result
+            ("200", "mmol/mol"),  # converts to 20.45 %
+        ],
+    )
+    def test_hba1c_with_a_wrong_unit_or_impossible_value_is_rejected(self, value, unit):
+        _, rejected = clean_lab_results(numbered(lab(value=value, unit=unit)), PATIENTS, AS_OF)
+        assert reasons(rejected) == [(2, Reason.INCONSISTENT_UNIT)]
+
+    def test_hba1c_range_edges_are_accepted(self):
+        accepted, rejected = clean_lab_results(
+            numbered(lab(value="3.0"), lab(value="20.0", day="2021-02-01")), PATIENTS, AS_OF
+        )
+        assert len(accepted) == 2
+        assert rejected == []
 
     def test_result_after_death_is_rejected(self):
         _, rejected = clean_lab_results(
