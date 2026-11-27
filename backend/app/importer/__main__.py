@@ -1,4 +1,4 @@
-"""Usage: python -m app.importer [--data-dir ../data]"""
+"""Usage: python -m app.importer [--data-dir ../data] [--as-of YYYY-MM-DD]"""
 
 import argparse
 from datetime import date
@@ -20,14 +20,27 @@ def format_report(report: ImportReport) -> str:
     return "\n".join(lines)
 
 
-def main() -> None:
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m app.importer")
     parser.add_argument("--data-dir", type=Path, default=Path("../data"))
-    args = parser.parse_args()
+    parser.add_argument(
+        "--as-of",
+        type=date.fromisoformat,
+        default=None,
+        help="the date after which an event counts as in the future (default: today). "
+        "Pass it to get the same database from the same files on any day.",
+    )
+    return parser
+
+
+def main() -> None:
+    args = build_parser().parse_args()
+    as_of = args.as_of or date.today()
 
     with connect() as conn:
-        report = load_all(conn, args.data_dir, date.today())
+        report = load_all(conn, args.data_dir, as_of)
         conn.commit()
+    print(f"as of {as_of} (events after this date are rejected as FUTURE_DATE)")
     print(format_report(report))
 
 
