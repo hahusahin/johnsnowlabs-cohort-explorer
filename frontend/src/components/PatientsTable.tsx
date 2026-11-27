@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { getPatients, SORT_COLUMNS } from '../api'
 import type { ListParams, SortColumn } from '../api'
@@ -57,12 +57,26 @@ export default function PatientsTable({ cohortId }: { cohortId: string }) {
   })
 
   const [text, setText] = useState(q)
-  const applySearch = useCallback((value: string) => update({ q: value, page: 1 }, true), [update])
+  const applied = useRef(q)
+  const applySearch = useCallback(
+    (value: string) => {
+      applied.current = value
+      update({ q: value, page: 1 }, true)
+    },
+    [update],
+  )
   useEffect(() => {
     if (text === q) return
     const timer = setTimeout(() => applySearch(text.trim()), 300)
     return () => clearTimeout(timer)
   }, [text, q, applySearch])
+  // q also changes through browser back/forward: show it, but not our own debounced write
+  useEffect(() => {
+    if (q !== applied.current) {
+      applied.current = q
+      setText(q)
+    }
+  }, [q])
 
   function sortBy(column: SortColumn) {
     update({ sort: column, order: sort === column && order === 'asc' ? 'desc' : 'asc', page: 1 })
@@ -128,7 +142,7 @@ export default function PatientsTable({ cohortId }: { cohortId: string }) {
                 {patients.data.items.map((row) => (
                   <tr key={row.patient_id}>
                     <td>
-                      <Link to={`/patients/${row.patient_id}`}>{row.patient_id}</Link>
+                      <Link to={`/patients/${encodeURIComponent(row.patient_id)}`}>{row.patient_id}</Link>
                     </td>
                     <td>{row.sex}</td>
                     <td>{row.birth_date}</td>

@@ -18,5 +18,9 @@ export function loadRecent(): RecentCohort[] {
 
 export function rememberCohort(cohort: RecentCohort): void {
   const next = [cohort, ...loadRecent().filter((c) => c.id !== cohort.id)].slice(0, 10)
-  localStorage.setItem(KEY, JSON.stringify(next))
+  try {
+    localStorage.setItem(KEY, JSON.stringify(next))
+  } catch {
+    // storage blocked or full: the cohort is saved on the server, only the shortcut is lost
+  }
 }
