@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     postgres_db: str = "cohort"
     postgres_host: str = "localhost"
     postgres_port: int = 5432
+    cors_origins: list[str] = ["http://localhost:3000"]
 
     def dsn(self, dbname: str | None = None) -> str:
         return (
