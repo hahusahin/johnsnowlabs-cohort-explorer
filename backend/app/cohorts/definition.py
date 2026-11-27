@@ -84,7 +84,7 @@ class LatestLab(_Strict):
     type: Literal["latest_lab"]
     test: Name
     operator: Literal[">", ">=", "<", "<=", "="]
-    value: float
+    value: Annotated[float, Field(allow_inf_nan=False)]
 
     @field_validator("test")
     @classmethod

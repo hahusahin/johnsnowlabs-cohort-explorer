@@ -1,4 +1,5 @@
 import copy
+import json
 
 import pytest
 
@@ -69,3 +70,12 @@ def test_invalid_definition_is_rejected_and_not_saved(client, db, break_it):
 
 def test_body_that_is_not_json_object_is_rejected(client):
     assert client.post("/cohorts", json=["not", "a", "cohort"]).status_code == 422
+
+
+@pytest.mark.parametrize("literal", ["NaN", "Infinity", "-Infinity", "1e999"])
+def test_a_non_finite_lab_value_is_a_422_not_a_server_error(client, db, literal):
+    body = json.dumps(diabetes()).replace("7.0", literal)
+    response = client.post("/cohorts", content=body, headers={"Content-Type": "application/json"})
+
+    assert response.status_code == 422
+    assert db.execute("SELECT count(*) FROM cohorts").fetchone()[0] == 0
