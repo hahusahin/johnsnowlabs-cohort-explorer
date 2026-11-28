@@ -3,12 +3,14 @@ from typing import Annotated, Literal
 
 import psycopg
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
+from fastapi.responses import StreamingResponse
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel
 
 from app.api.deps import BIGINT_MAX, NO_NUL, get_conn
 from app.cohorts.builder import CompiledCohort, compile_cohort
 from app.cohorts.definition import CohortDefinition
+from app.cohorts.export import export_csv
 from app.cohorts.listing import list_patients
 from app.cohorts.summary import summarize
 
@@ -84,4 +86,18 @@ def cohort_summary(cohort: Annotated[CompiledCohort, Depends(load_cohort)], conn
     result = summarize(conn, cohort)
     return CohortSummaryResponse(
         total=result.total, by_sex=result.by_sex, by_age_band=result.by_age_band
+    )
+
+
+@router.get("/{cohort_id}/export")
+def cohort_export(
+    cohort_id: Annotated[int, Path(ge=1, le=BIGINT_MAX)],
+    cohort: Annotated[CompiledCohort, Depends(load_cohort)],
+    conn: Conn,
+):
+    """The whole cohort as a CSV file. An unknown cohort is a 404 before any byte is sent."""
+    return StreamingResponse(
+        export_csv(conn, cohort),
+        media_type="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="cohort-{cohort_id}.csv"'},
     )

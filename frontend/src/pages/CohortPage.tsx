@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
-import { ApiError } from '../api'
+import { API_URL, ApiError } from '../api'
 import PatientsTable from '../components/PatientsTable'
 import { ErrorMessage } from '../components/Status'
 import SummaryPanel from '../components/SummaryPanel'
@@ -17,9 +17,12 @@ export default function CohortPage() {
 
   return (
     <div className="stack">
-      <div>
-        <Link to="/">← New cohort</Link>
-        <h1>{name ?? `Cohort #${cohortId}`}</h1>
+      <div className="row between">
+        <div>
+          <Link to="/">← New cohort</Link>
+          <h1>{name ?? `Cohort #${cohortId}`}</h1>
+        </div>
+        {!missing && <a href={`${API_URL}/cohorts/${encodeURIComponent(cohortId)}/export`}>Download CSV</a>}
       </div>
       {missing ? (
         <ErrorMessage error={summary.error} />

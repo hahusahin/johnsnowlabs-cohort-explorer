@@ -10,7 +10,7 @@ from psycopg.rows import dict_row
 from app.cohorts.allowlist import PATIENT_SORT_COLUMNS, SORT_DIRECTIONS
 from app.cohorts.builder import CompiledCohort
 
-_LIST = sql.SQL(
+MEMBER_ROWS = sql.SQL(
     "SELECT m.patient_id, p.sex, p.birth_date, p.death_date, m.index_date,\n"
     "       extract(year FROM age(m.index_date, p.birth_date))::int AS age_at_index\n"
     "FROM members m JOIN patients p ON p.patient_id = m.patient_id\n"
@@ -41,7 +41,7 @@ def list_patients(
         params["search"] = search
         where = sql.SQL("WHERE position(lower(%(search)s) IN lower(m.patient_id)) > 0\n")
 
-    listing = _LIST.format(search=where)
+    listing = MEMBER_ROWS.format(search=where)
     count = cohort.query(sql.SQL("SELECT count(*) FROM ({}) AS found").format(listing))
     page_sql = sql.SQL(
         "SELECT * FROM ({listing}) AS found ORDER BY {col} {dir}, patient_id"

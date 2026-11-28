@@ -11,13 +11,13 @@ docker compose up --build -d                  # 1. database, API and UI (first b
 docker compose exec api python -m app.importer --as-of 2026-11-28  # 2. load the CSVs (about 30 s), prints the reject summary
 ```
 
-3. Open **http://localhost:3000**. The form is already filled with the task's diabetes cohort: press save and you get 1,273 patients. The API is on http://localhost:8000/docs.
+3. Open **http://localhost:3000**. The form is already filled with the task's diabetes cohort: press save and you get 1,273 patients. The cohort page also has a Download CSV link for the whole cohort. The API is on http://localhost:8000/docs.
 
 `--as-of` is the date after which an event counts as "in the future" and is rejected; fixing it gives the same database on any day.
 
 Ports 3000, 8000 and 5432 must be free. Stop with `docker compose down` (add `-v` to also delete the database).
 
-Tests (need `uv` and the database running): `cd backend && uv run pytest`. There are 261, and they create their own `cohort_test` database.
+Tests (need `uv` and the database running): `cd backend && uv run pytest`. There are 271, and they create their own `cohort_test` database.
 
 ## Data Problems I Found and How I Handled Them
 
