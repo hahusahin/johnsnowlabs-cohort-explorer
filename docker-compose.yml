@@ -2,17 +2,43 @@ services:
   db:
     image: postgres:17
     environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER:-cohort}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cohort}
+      POSTGRES_DB: ${POSTGRES_DB:-cohort}
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-cohort} -d ${POSTGRES_DB:-cohort}"]
       interval: 3s
       retries: 20
+
+  api:
+    build: ./backend
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-cohort}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cohort}
+      POSTGRES_DB: ${POSTGRES_DB:-cohort}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+    volumes:
+      - ./data:/data:ro
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:8000
+    ports:
+      - "3000:80"
+    depends_on:
+      - api
 
 volumes:
   pgdata:
