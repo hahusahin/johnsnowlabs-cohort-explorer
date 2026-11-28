@@ -22,7 +22,7 @@ export default function CohortPage() {
           <Link to="/">← New cohort</Link>
           <h1>{name ?? `Cohort #${cohortId}`}</h1>
         </div>
-        {!missing && <a href={`${API_URL}/cohorts/${encodeURIComponent(cohortId)}/export`}>Download CSV</a>}
+        {summary.isSuccess && <a href={`${API_URL}/cohorts/${encodeURIComponent(cohortId)}/export`}>Download CSV</a>}
       </div>
       {missing ? (
         <ErrorMessage error={summary.error} />

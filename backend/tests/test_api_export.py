@@ -81,7 +81,7 @@ def test_csv_cell_quotes_every_formula_start_and_leaves_numbers_alone():
     assert csv_cell(None) == ""
 
 
-def test_rows_leave_in_batches_and_together_equal_the_whole_file(db):
+def test_header_leaves_first_then_rows_in_batches_that_equal_the_whole_file(db):
     for pid in ("a", "b", "c", "d", "e"):
         add_patient(db, pid)
     cohort = compile_cohort(CohortDefinition.model_validate(diabetes()))
@@ -89,6 +89,16 @@ def test_rows_leave_in_batches_and_together_equal_the_whole_file(db):
     chunks = list(export_csv(db, cohort, batch_size=2))
     whole = "".join(export_csv(db, cohort, batch_size=1000))
 
-    assert len(chunks) == 3
+    assert [chunk.count("\n") for chunk in chunks] == [1, 2, 2, 1]
+    assert chunks[0].startswith("patient_id,")
     assert "".join(chunks) == whole
-    assert whole.count("\n") == 6
+
+
+def test_no_empty_chunk_when_the_count_is_a_multiple_of_the_batch_size(db):
+    for pid in ("a", "b", "c", "d"):
+        add_patient(db, pid)
+    cohort = compile_cohort(CohortDefinition.model_validate(diabetes()))
+
+    chunks = list(export_csv(db, cohort, batch_size=2))
+
+    assert [chunk.count("\n") for chunk in chunks] == [1, 2, 2]

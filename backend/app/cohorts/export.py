@@ -29,7 +29,7 @@ def csv_cell(value: Any) -> Any:
 def export_csv(
     conn: psycopg.Connection, cohort: CompiledCohort, batch_size: int = 1000
 ) -> Iterator[str]:
-    """Yield the CSV text in chunks: the header, then `batch_size` rows at a time."""
+    """Yield the CSV text in chunks: the header first, then `batch_size` rows at a time."""
     query = cohort.query(
         sql.SQL("SELECT * FROM ({rows}) AS found ORDER BY patient_id").format(
             rows=MEMBER_ROWS.format(search=sql.SQL(""))
@@ -45,9 +45,11 @@ def export_csv(
         buffer.truncate()
         return chunk
 
+    yield drain()
     with conn.cursor() as cur:
         for count, row in enumerate(cur.stream(query, cohort.params), start=1):
             writer.writerow(csv_cell(value) for value in row)
             if count % batch_size == 0:
                 yield drain()
-    yield drain()
+    if rest := drain():
+        yield rest

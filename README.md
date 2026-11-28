@@ -17,7 +17,7 @@ docker compose exec api python -m app.importer --as-of 2026-11-28  # 2. load the
 
 Ports 3000, 8000 and 5432 must be free. Stop with `docker compose down` (add `-v` to also delete the database).
 
-Tests (need `uv` and the database running): `cd backend && uv run pytest`. There are 271, and they create their own `cohort_test` database.
+Tests (need `uv` and the database running): `cd backend && uv run pytest`. There are 272, and they create their own `cohort_test` database.
 
 ## Data Problems I Found and How I Handled Them
 
