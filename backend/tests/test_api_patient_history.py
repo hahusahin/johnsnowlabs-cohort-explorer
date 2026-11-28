@@ -119,3 +119,7 @@ def test_death_date_is_returned(client, db):
 
 def test_hostile_id_is_just_an_unknown_patient(client):
     assert client.get("/patients/x'; DROP TABLE patients; --").status_code == 404
+
+
+def test_nul_character_in_patient_id_is_422_not_a_server_error(client):
+    assert client.get("/patients/%00").status_code == 422

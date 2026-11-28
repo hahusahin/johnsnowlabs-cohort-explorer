@@ -3,10 +3,10 @@ from decimal import Decimal
 from typing import Annotated, Literal
 
 import psycopg
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Path
 from pydantic import BaseModel
 
-from app.api.deps import get_conn
+from app.api.deps import NO_NUL, get_conn
 from app.patients import get_patient_history
 
 router = APIRouter(prefix="/patients", tags=["patients"])
@@ -50,7 +50,7 @@ class PatientHistory(BaseModel):
 
 
 @router.get("/{patient_id}", response_model=PatientHistory)
-def patient_history(patient_id: str, conn: Conn):
+def patient_history(patient_id: Annotated[str, Path(max_length=100, pattern=NO_NUL)], conn: Conn):
     history = get_patient_history(conn, patient_id)
     if history is None:
         raise HTTPException(status_code=404, detail="Patient not found")

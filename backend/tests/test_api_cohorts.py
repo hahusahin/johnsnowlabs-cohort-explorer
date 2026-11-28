@@ -79,3 +79,24 @@ def test_a_non_finite_lab_value_is_a_422_not_a_server_error(client, db, literal)
 
     assert response.status_code == 422
     assert db.execute("SELECT count(*) FROM cohorts").fetchone()[0] == 0
+
+
+def test_huge_cohort_id_is_422_not_a_server_error(client):
+    assert client.get("/cohorts/99999999999999999999/summary").status_code == 422
+    assert client.get("/cohorts/0/summary").status_code == 422
+
+
+def test_starting_the_app_creates_missing_tables(db, monkeypatch):
+    from contextlib import nullcontext
+
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+
+    db.execute("DROP TABLE cohorts")
+    monkeypatch.setattr("app.main.connect", lambda: nullcontext(db))
+
+    with TestClient(create_app()):
+        pass
+
+    assert db.execute("SELECT to_regclass('cohorts')").fetchone()[0] is not None

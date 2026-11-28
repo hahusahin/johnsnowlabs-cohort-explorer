@@ -2,11 +2,11 @@ from datetime import date, datetime
 from typing import Annotated, Literal
 
 import psycopg
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel
 
-from app.api.deps import get_conn
+from app.api.deps import BIGINT_MAX, NO_NUL, get_conn
 from app.cohorts.builder import CompiledCohort, compile_cohort
 from app.cohorts.definition import CohortDefinition
 from app.cohorts.listing import list_patients
@@ -34,7 +34,7 @@ def create_cohort(definition: CohortDefinition, conn: Conn):
     return SavedCohort(id=row[0], name=row[1], definition=definition, created_at=row[2])
 
 
-def load_cohort(cohort_id: int, conn: Conn) -> CompiledCohort:
+def load_cohort(cohort_id: Annotated[int, Path(ge=1, le=BIGINT_MAX)], conn: Conn) -> CompiledCohort:
     row = conn.execute("SELECT definition FROM cohorts WHERE id = %s", (cohort_id,)).fetchone()
     if row is None:
         raise HTTPException(status_code=404, detail="Cohort not found")
@@ -65,7 +65,7 @@ def cohort_patients(
     page_size: Annotated[int, Query(ge=1, le=100)] = 25,
     sort: Literal["patient_id", "sex", "birth_date", "index_date", "age_at_index"] = "patient_id",
     order: Literal["asc", "desc"] = "asc",
-    q: Annotated[str | None, Query(max_length=100)] = None,
+    q: Annotated[str | None, Query(max_length=100, pattern=NO_NUL)] = None,
 ):
     result = list_patients(
         conn, cohort, page=page, page_size=page_size, sort=sort, order=order, search=q

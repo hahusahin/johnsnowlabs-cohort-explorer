@@ -131,3 +131,9 @@ def test_search_and_paging_work_together(client, db, cohort_id):
 def test_sort_options_match_the_allowlist():
     sort_type = typing.get_type_hints(cohort_patients, include_extras=True)["sort"]
     assert set(typing.get_args(sort_type)) == set(PATIENT_SORT_COLUMNS)
+
+
+def test_nul_character_in_search_is_422_not_a_server_error(client):
+    cohort_id = client.post("/cohorts", json=diabetes()).json()["id"]
+
+    assert client.get(f"/cohorts/{cohort_id}/patients?q=%00").status_code == 422

@@ -66,7 +66,7 @@ export default function PatientsTable({ cohortId }: { cohortId: string }) {
     [update],
   )
   useEffect(() => {
-    if (text === q) return
+    if (text.trim() === q) return
     const timer = setTimeout(() => applySearch(text.trim()), 300)
     return () => clearTimeout(timer)
   }, [text, q, applySearch])
