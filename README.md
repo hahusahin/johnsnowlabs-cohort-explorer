@@ -41,10 +41,10 @@ Smaller problems (CRLF line endings, truncated lines, unknown HbA1c units) are h
 
 | Rule wording | My choice | Why |
 |---|---|---|
-| "Aged 40 to 65 when first diagnosed" | Age on the first diagnosis date, both ends included | Today's age changes every year and means nothing for deceased patients. |
-| "First diagnosed" | Earliest start date over both code systems, accepted rows only | A wrong first row (before birth) must not set the date. |
-| "Started metformin within 90 days after" | `0 <= start - diagnosis <= 90` days; any metformin start in that window counts | Metformin before the diagnosis is not "after". |
+| "Started metformin within 90 days after" | A metformin record starting 0 to 90 days after the diagnosis date, both ends included | Dates have no time of day, and treatment often starts at the diagnosis visit; excluding day 0 would drop 86 of the 1,273 patients. I do not require it to be the first metformin ever: in this data no cohort member has an earlier record. |
 | "Most recent HbA1c above 7.0%" | Strictly above, after conversion to %. Several results on the same day: the highest. No HbA1c at all: not in the cohort | The highest value does not lose a borderline patient. 53 mmol/mol is 7.0, so it is not above. |
+| "First diagnosed" | Earliest start date among accepted rows; if an earlier row was rejected, the patient stays | The alternative is to drop these patients, because their real first date is uncertain. I kept them: a valid row still proves the diagnosis. The risk is that the real first date was earlier. |
+| "Aged 40 to 65 when first diagnosed" | Age in completed years on the first diagnosis date; both 40 and 65 included | Completed years is how age is normally counted, so a patient of 65 years and 11 months is 65. "To 65" reads as including 65. |
 | Deceased patients | They stay in the results | No rule excludes them. |
 
 The summary's age bands use the same age as the rule (at diagnosis): 40-49, 50-59, 60-69.
@@ -63,12 +63,12 @@ I used Claude Code for all the code, tests and documents. I wrote no code by han
 
 ## What I Would Do With One More Day
 
-1. Calculate the cohort once per request: the patient list runs the same heavy query twice (once for the total, once for the page). I would also add a connection pool.
-2. A `GET /vocabulary` endpoint with the real drug ingredients, lab test names and diagnosis codes in the data, and a form that lets the user pick from them. Today a typo like `ldl cholester` gives 0 patients and no error.
-3. `GET /cohorts` (list) and `GET /cohorts/{id}`, and a start page that shows saved cohorts from the server. Today the browser remembers them in its local storage.
-4. Rules with OR and NOT, and drug classes ("any statin"). The JSON format can grow without breaking cohorts that are already saved.
-5. A real drug vocabulary (RxNorm) instead of my hand-written name list.
-6. Tests for the form validation in the frontend.
+1. I would calculate the cohort once per request. Today the patient list runs the same heavy query twice, once for the total and once for the page. I would also add a connection pool, so that a request does not open a new database connection.
+2. I would add OR and NOT to the JSON rules, and drug classes ("any statin"). The JSON format can grow without breaking cohorts that are already saved.
+3. I would replace my hand-written drug name list with a real drug vocabulary (RxNorm).
+4. I would add a `GET /vocabulary` endpoint with the drug ingredients, lab test names and diagnosis codes that exist in the data, and let the user pick from them in the form. Today a typo like `ldl cholester` gives 0 patients and no error.
+5. I would add `GET /cohorts` (list) and `GET /cohorts/{id}`, and a start page that shows the saved cohorts from the server. Today only the browser remembers them, in its local storage.
+6. I would add tests for the form validation in the frontend.
 
 ## How I Worked
 
